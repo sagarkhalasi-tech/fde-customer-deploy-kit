@@ -1,0 +1,98 @@
+[
+  {
+    "id": 9001,
+    "customer_id": 7001,
+    "summary": "Invoice shows wrong amount",
+    "details": "The invoice total is higher than my plan price.",
+    "created": "2026-02-01",
+    "urgency": "major"
+  },
+  {
+    "id": 9002,
+    "customer_id": 7002,
+    "summary": "Router keeps disconnecting",
+    "details": "The router loses the connection every hour, error light is red.",
+    "created": "2026-02-02",
+    "urgency": "critical"
+  },
+  {
+    "id": 9003,
+    "customer_id": 7003,
+    "summary": "Cannot log in to portal",
+    "details": "Login fails after I changed my password.",
+    "created": "2026-02-03",
+    "urgency": "major"
+  },
+  {
+    "id": 9004,
+    "customer_id": 7004,
+    "summary": "SIM card not delivered",
+    "details": "The SIM kit was shipped but tracking says it is lost.",
+    "created": "2026-02-04",
+    "urgency": "minor"
+  },
+  {
+    "id": 9005,
+    "customer_id": 7005,
+    "summary": "Double charge this month",
+    "details": "I was billed twice on 1 February.",
+    "created": "2026-02-05",
+    "urgency": "critical"
+  },
+  {
+    "id": 9006,
+    "customer_id": 7006,
+    "summary": "Update my billing address",
+    "details": "I moved and need a new address on file.",
+    "created": "2026-02-06",
+    "urgency": "trivial"
+  },
+  {
+    "id": 9007,
+    "customer_id": 7007,
+    "summary": "5G signal drops indoors",
+    "details": "The signal is very weak and calls crash at home.",
+    "created": "2026-02-07",
+    "urgency": "major"
+  },
+  {
+    "id": 9008,
+    "customer_id": 7008,
+    "summary": "Thank you",
+    "details": "The engineer was very kind.",
+    "created": "2026-02-08",
+    "urgency": "trivial"
+  },
+  {
+    "id": 9009,
+    "customer_id": 7009,
+    "summary": "Wrong plan activated",
+    "details": "I asked for the basic plan, not premium. Please refund the difference.",
+    "created": "2026-02-09",
+    "urgency": "major"
+  },
+  {
+    "id": 9010,
+    "customer_id": 7010,
+    "summary": "Reset my account PIN",
+    "details": "I forgot the account PIN.",
+    "created": "2026-02-10",
+    "urgency": "minor"
+  },
+  {
+    "id": 9011,
+    "customer_id": 7001,
+    "summary": "Modem box arrived damaged",
+    "details": "The package was crushed during delivery.",
+    "created": "2026-02-11",
+    "urgency": "minor"
+  },
+  {
+    "id": 9012,
+    "customer_id": 7002,
+    "summary": "Roaming not working in Spain",
+    "details": "No data while travelling, the app shows an error.",
+    "created": "2026-02-12",
+    "urgency": "critical"
+  }
+]
