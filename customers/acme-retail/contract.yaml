@@ -1,0 +1,19 @@
+# Agreed with Acme: what "good data" means for the platform.
+entities:
+  customer:
+    min_rows: 5
+    unique: [customer_id, email]
+    rules:
+      - { field: lifetime_value, min: 0 }
+      - { field: country, regex: "^[A-Z]{2}$" }
+      - { field: signup_date, not_future: true }
+      - { field: full_name, max_length: 80 }
+    max_null_rate:
+      phone: 0.5
+  ticket:
+    min_rows: 5
+    rules:
+      - { field: subject, min_length: 3 }
+      - { field: created_at, not_future: true }
+    references:
+      - { field: customer_id, entity: customer }

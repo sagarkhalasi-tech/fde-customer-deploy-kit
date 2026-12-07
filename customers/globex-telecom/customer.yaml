@@ -11,3 +11,7 @@ sources:
     url: http://localhost:8099/api/v1/tickets
     page_size: 5
     mapping: mappings/tickets.yaml
+
+quality:
+  contract: contract.yaml
+  max_error_rate: 0.25
