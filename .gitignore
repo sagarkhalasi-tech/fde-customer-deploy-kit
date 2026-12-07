@@ -11,3 +11,4 @@ build/
 dist/
 reports/
 .env
+deploy/env/prod.env

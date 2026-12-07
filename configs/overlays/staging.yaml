@@ -1,0 +1,6 @@
+# Like production, but with the mock LLM so no cost and no data leaves the network.
+logging:
+  level: INFO
+  format: json
+llm:
+  provider: mock

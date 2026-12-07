@@ -1,0 +1,3 @@
+# Globex staging: a slightly looser gate while their billing team fixes the old records.
+quality:
+  max_error_rate: 0.3

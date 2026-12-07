@@ -1,0 +1,9 @@
+# Defaults for every customer and every environment.
+logging:
+  level: INFO
+  format: json
+llm:
+  provider: mock
+  enabled: true
+quality:
+  max_error_rate: 0.05

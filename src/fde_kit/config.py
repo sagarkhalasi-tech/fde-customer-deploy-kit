@@ -4,7 +4,10 @@ Order (later wins):
   1. configs/base.yaml                  defaults for everybody
   2. configs/overlays/<env>.yaml        dev / staging / prod differences
   3. customers/<name>/customer.yaml     one customer's sources and rules
-  4. FDE_* environment variables        last minute overrides, e.g. FDE_LLM__PROVIDER=openai
+  4. customers/<name>/overlays/<env>.yaml   that customer, in that environment only
+  5. FDE_<SECTION>__<KEY> variables     last minute overrides, e.g. FDE_LLM__PROVIDER=openai
+     (a double underscore is needed, so FDE_ENV, FDE_LLM_API_KEY or FDE_SUPPORT_API_URL
+     are never read as settings)
 """
 
 from __future__ import annotations
@@ -106,7 +109,7 @@ def env_overrides(environ: Mapping[str, str]) -> dict[str, Any]:
     """FDE_LLM__PROVIDER=openai  ->  {"llm": {"provider": "openai"}}"""
     result: dict[str, Any] = {}
     for key, raw in environ.items():
-        if not key.startswith(ENV_PREFIX) or key == "FDE_LLM_API_KEY":
+        if not key.startswith(ENV_PREFIX) or "__" not in key[len(ENV_PREFIX) :]:
             continue
         parts = [p.lower() for p in key[len(ENV_PREFIX) :].split("__") if p]
         if not parts:
@@ -136,6 +139,7 @@ def load_settings(
         data, load_yaml(root / "configs" / "overlays" / f"{env}.yaml", required=False)
     )
     data = deep_merge(data, load_yaml(customer_dir / "customer.yaml"))
+    data = deep_merge(data, load_yaml(customer_dir / "overlays" / f"{env}.yaml", required=False))
     data = deep_merge(data, env_overrides(environ))
     data["env"] = env
     data["customer"] = customer

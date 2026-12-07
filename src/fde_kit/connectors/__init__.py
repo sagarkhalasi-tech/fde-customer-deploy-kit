@@ -33,12 +33,14 @@ def build_connector(
         if source.kind == "csv":
             return CsvConnector(path, name=source.name)
         return JsonConnector(path, name=source.name, records_key=source.records_key)
-    if not source.url:
+    prefix = f"FDE_{source.name.upper().replace('-', '_')}"
+    url = os.environ.get(f"{prefix}_URL") or source.url  # an env var can point at another host
+    if not url:
         raise ConfigError(f"source '{source.name}' needs a 'url'")
-    api_key = os.environ.get(f"FDE_{source.name.upper().replace('-', '_')}_API_KEY")
+    api_key = os.environ.get(f"{prefix}_API_KEY")
     headers = {"X-API-Key": api_key} if api_key else {}
     return RestConnector(
-        source.url,
+        url,
         name=source.name,
         client=client,
         headers=headers,

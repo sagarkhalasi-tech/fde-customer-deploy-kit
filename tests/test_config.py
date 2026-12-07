@@ -69,3 +69,28 @@ def test_bad_yaml(project):
     write(project / "customers/acme/customer.yaml", "a: [unclosed")
     with pytest.raises(ConfigError, match="bad YAML"):
         load_settings("acme", root=project, environ={})
+
+
+def test_customer_overlay_applies_only_in_its_environment(project):
+    write(project / "customers/acme/overlays/prod.yaml", "quality:\n  max_error_rate: 0.01\n")
+    assert load_settings("acme", "prod", root=project, environ={}).quality.max_error_rate == 0.01
+    assert load_settings("acme", "dev", root=project, environ={}).quality.max_error_rate == 0.1
+
+
+def test_env_vars_beat_the_customer_overlay(project):
+    write(project / "customers/acme/overlays/prod.yaml", "quality:\n  max_error_rate: 0.01\n")
+    settings = load_settings(
+        "acme", "prod", root=project, environ={"FDE_QUALITY__MAX_ERROR_RATE": "0.2"}
+    )
+    assert settings.quality.max_error_rate == 0.2
+
+
+def test_single_underscore_variables_are_not_settings(project):
+    environ = {
+        "FDE_ENV": "prod",
+        "FDE_LLM_API_KEY": "secret",
+        "FDE_SUPPORT_API_URL": "http://x",
+        "FDE_SUPPORT_API_API_KEY": "k",
+    }
+    assert env_overrides(environ) == {}
+    assert load_settings("acme", "dev", root=project, environ=environ).env == "dev"
