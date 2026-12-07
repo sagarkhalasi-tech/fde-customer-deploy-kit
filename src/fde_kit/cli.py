@@ -9,6 +9,7 @@ from pathlib import Path
 
 from fde_kit import __version__
 from fde_kit.models import KitError
+from fde_kit.observability import configure_logging
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -59,6 +60,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
     from fde_kit.pipeline import run_pipeline
 
     settings = load_settings(args.customer, args.env, root=Path(args.root))
+    configure_logging(settings.logging.level, settings.logging.format)
     client = mock_client_for(settings.base_dir / "data") if args.use_mock_api else None
     run = run_pipeline(settings, http_client=client, classify=False if args.no_classify else None)
     out = run.write(args.out or Path("reports") / args.customer)
@@ -99,7 +101,10 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
     from fde_kit.api import create_app
+    from fde_kit.config import load_base_settings
 
+    logging_settings = load_base_settings(args.env, root=Path(args.root)).logging
+    configure_logging(logging_settings.level, logging_settings.format)
     uvicorn.run(create_app(args.root, args.env), host=args.host, port=args.port)
     return 0
 

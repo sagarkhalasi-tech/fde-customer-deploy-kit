@@ -17,6 +17,7 @@ from fde_kit.connectors import build_connector, read_all
 from fde_kit.llm import LLMProvider, build_provider
 from fde_kit.mapping import load_mapping
 from fde_kit.models import KitError, Record, get_entity
+from fde_kit.observability import InstrumentedLLM, log_context, metrics
 from fde_kit.quality import RejectedRow, load_contract, validate_entity
 from fde_kit.report import QualityReport
 
@@ -100,19 +101,13 @@ def _write_jsonl(path: Path, rows: list[Any]) -> None:
     )
 
 
-def run_pipeline(
+def _run(
     settings: Settings,
     *,
     llm: LLMProvider | None = None,
     http_client: httpx.Client | None = None,
     classify: bool | None = None,
 ) -> PipelineRun:
-    """Run the full onboarding flow for one customer.
-
-    llm:         override the provider (tests); default is built from settings.llm
-    http_client: override the HTTP client for REST sources (tests, in-process mock API)
-    classify:    force ticket classification on/off; default follows settings.llm.enabled
-    """
     started = time.perf_counter()
     contract = load_contract(
         settings.resolve(settings.quality.contract) if settings.quality.contract else None
@@ -120,7 +115,7 @@ def run_pipeline(
     report = QualityReport(settings.customer, settings.quality.max_error_rate)
     run = PipelineRun(settings.customer, settings.env, report)
     reference_keys: dict[str, set[str]] = {}
-    log.info("pipeline started", extra={"customer": settings.customer, "env": settings.env})
+    log.info("pipeline started", extra={"sources": len(settings.sources)})
 
     # customers first, so tickets can be checked against them
     ordered = sorted(settings.sources, key=lambda s: 0 if s.entity == "customer" else 1)
@@ -159,13 +154,10 @@ def run_pipeline(
 
     _classify(run, settings, llm, classify)
     run.duration_seconds = time.perf_counter() - started
+    _record_metrics(run)
     log.info(
         "pipeline finished",
-        extra={
-            "customer": settings.customer,
-            "passed": run.passed,
-            "seconds": run.duration_seconds,
-        },
+        extra={"passed": run.passed, "seconds": round(run.duration_seconds, 3)},
     )
     return run
 
@@ -175,7 +167,35 @@ def _classify(run: PipelineRun, settings: Settings, llm: LLMProvider | None, for
     tickets = run.clean.get("ticket")
     if not enabled or not tickets:
         return
-    provider = llm or build_provider(settings.llm)
+    provider = InstrumentedLLM(llm or build_provider(settings.llm))
     run.llm_provider = provider.name
     run.classifications = classify_tickets(provider, tickets)
     run.clean["ticket"] = apply_categories(tickets, run.classifications)
+
+
+def run_pipeline(
+    settings: Settings,
+    *,
+    llm: LLMProvider | None = None,
+    http_client: httpx.Client | None = None,
+    classify: bool | None = None,
+) -> PipelineRun:
+    """Run the full onboarding flow for one customer.
+
+    llm:         override the provider (tests); default is built from settings.llm
+    http_client: override the HTTP client for REST sources (tests, in-process mock API)
+    classify:    force ticket classification on/off; default follows settings.llm.enabled
+    """
+    with log_context(customer=settings.customer, env=settings.env):
+        return _run(settings, llm=llm, http_client=http_client, classify=classify)
+
+
+def _record_metrics(run: PipelineRun) -> None:
+    result = "passed" if run.passed else "failed"
+    metrics.inc("fde_runs_total", customer=run.customer, result=result)
+    metrics.observe("fde_run_duration_seconds", run.duration_seconds, customer=run.customer)
+    for source in run.sources:
+        for status, count in (("clean", source.clean), ("rejected", source.rejected)):
+            metrics.inc(
+                "fde_rows_total", count, customer=run.customer, entity=source.entity, status=status
+            )
