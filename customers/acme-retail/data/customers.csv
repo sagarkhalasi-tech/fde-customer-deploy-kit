@@ -1,0 +1,14 @@
+CustID,Full Name,E-mail,Phone,Country,Joined,Account State,Total Spend
+C-1001,  Priya Nair ,Priya.Nair@Example.com,+91 98765 43210,IN,14/03/2023,ACTIVE,1520.50
+C-1002,Liam O'Connor,liam.oconnor@example.com,+353 85 123 4567,IE,02/11/2022,Active,830.00
+C-1003,Maria Garcia,maria.garcia@example.com,+34 612 345 678,ES,21/06/2024,INACTIVE,120.75
+C-1004,Chen Wei,chen.wei@example.com,+86 138 0013 8000,CN,09/01/2021,CHURNED,2999.99
+C-1005,Aisha Khan,aisha.khan@example.com,+92 300 1234567,PK,30/09/2023,ACTIVE,410.00
+C-1006,John Smith,john.smith@example.com,+1 415 555 0134,US,05/05/2020,ACTIVE,5120.00
+C-1007,Emma Johansson,emma.j@example.com,+46 70 123 45 67,SE,17/12/2022,Active,
+C-1008,Carlos Mendes,carlos.mendes@example.com,+55 11 91234 5678,BR,03/08/2023,ACTIVE,76.20
+C-1009,Bad Email,not-an-email,+1 202 555 0100,US,11/11/2023,ACTIVE,50
+,No Id,no.id@example.com,,US,01/01/2024,ACTIVE,10
+C-1002,Duplicate Liam,liam.dup@example.com,,IE,02/11/2022,ACTIVE,10
+C-1010,Negative Spend,neg@example.com,,US,12/02/2024,ACTIVE,-20
+C-1011,Unknown Status,unk@example.com,,US,13/02/2024,PENDING,5
