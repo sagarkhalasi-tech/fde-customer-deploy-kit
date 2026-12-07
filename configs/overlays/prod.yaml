@@ -1,0 +1,8 @@
+# Production: JSON logs and a real LLM (needs FDE_LLM_API_KEY in the environment).
+logging:
+  level: INFO
+  format: json
+llm:
+  provider: openai
+  model: gpt-4o-mini
+  timeout_seconds: 15

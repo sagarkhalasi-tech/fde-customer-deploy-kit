@@ -1,0 +1,27 @@
+# Run the service plus a fake customer API on your laptop:
+#   docker compose up --build
+# Pick another environment:
+#   FDE_ENV_FILE=deploy/env/staging.env docker compose up --build
+services:
+  api:
+    build: .
+    image: fde-customer-deploy-kit:local
+    env_file: ${FDE_ENV_FILE:-deploy/env/dev.env}
+    ports:
+      - "8000:8000"
+    volumes:
+      # Edit customer files on the host, no rebuild needed
+      - ./customers:/app/customers:ro
+      - ./configs:/app/configs:ro
+      - ./reports:/app/reports
+    depends_on:
+      mock-customer-api:
+        condition: service_started
+    restart: unless-stopped
+
+  mock-customer-api:
+    build: .
+    image: fde-customer-deploy-kit:local
+    command: ["fde-kit", "--root", "/app", "mock-api", "globex-telecom", "--host", "0.0.0.0", "--port", "8099"]
+    expose:
+      - "8099"

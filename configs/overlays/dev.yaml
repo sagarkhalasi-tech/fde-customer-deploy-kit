@@ -1,0 +1,4 @@
+# Laptop: easy to read logs, mock LLM, no keys needed.
+logging:
+  level: DEBUG
+  format: text

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -19,7 +20,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"fde-kit {__version__}")
     parser.add_argument("--root", default=".", help="project folder with customers/ and configs/")
-    parser.add_argument("--env", default="dev", help="dev, staging or prod")
+    parser.add_argument(
+        "--env",
+        default=os.environ.get("FDE_ENV", "dev"),
+        help="dev, staging or prod (default: $FDE_ENV or dev)",
+    )
     sub = parser.add_subparsers(dest="command")
 
     sub.add_parser("customers", help="list the customers in this project")

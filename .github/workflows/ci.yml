@@ -27,3 +27,43 @@ jobs:
         run: ruff format --check src tests
       - name: Tests
         run: pytest --cov=fde_kit --cov-report=term-missing
+      - name: Demo run for both sample customers
+        run: |
+          fde-kit run acme-retail --strict --out reports/acme-retail
+          fde-kit run globex-telecom --use-mock-api --strict --out reports/globex-telecom
+      - name: Upload quality reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-reports
+          path: reports/
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: lint-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check compose file
+        run: docker compose config --quiet
+      - name: Build image
+        run: docker build -t fde-customer-deploy-kit:ci .
+      - name: Start the service
+        run: docker run -d --name fde -p 8000:8000 fde-customer-deploy-kit:ci
+      - name: Wait until it is ready
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8000/readyz > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          docker logs fde
+          exit 1
+      - name: Smoke test a customer run
+        run: |
+          curl -fs -X POST http://localhost:8000/customers/globex-telecom/run \
+            -H 'Content-Type: application/json' \
+            -d '{"use_mock_api": true}' | tee run.json
+          python3 -c "import json; assert json.load(open('run.json'))['passed'] is True"
+          curl -fs http://localhost:8000/metrics | grep fde_runs_total
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs fde

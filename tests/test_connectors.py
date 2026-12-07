@@ -190,3 +190,13 @@ def test_factory_reads_api_key_from_env(monkeypatch):
     monkeypatch.setenv("FDE_GLOBEX_API_API_KEY", "abc")
     connector = build_connector(src, settings())
     assert connector.headers == {"X-API-Key": "abc"}
+
+
+def test_factory_url_can_be_overridden_by_env(monkeypatch):
+    src = SourceConfig(
+        name="support-api", kind="rest", entity="ticket", mapping="m", url="http://a"
+    )
+    monkeypatch.setenv("FDE_SUPPORT_API_URL", "http://b/api")
+    assert build_connector(src, settings()).url == "http://b/api"
+    monkeypatch.delenv("FDE_SUPPORT_API_URL")
+    assert build_connector(src, settings()).url == "http://a"
