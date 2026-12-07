@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import logging
+import time
 import uuid
 from collections import OrderedDict
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import PlainTextResponse
+from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from fde_kit import __version__
@@ -18,9 +20,11 @@ from fde_kit.config import Settings, load_base_settings, load_settings
 from fde_kit.llm import LLMError, LLMProvider, build_provider
 from fde_kit.mock_api import mock_client_for
 from fde_kit.models import ConfigError, KitError
+from fde_kit.observability import InstrumentedLLM, log_context, metrics
 from fde_kit.pipeline import PipelineRun, run_pipeline
 
 MAX_STORED_RUNS = 50
+log = logging.getLogger("fde_kit.api")
 
 
 class RunRequest(BaseModel):
@@ -48,6 +52,37 @@ def create_app(
     root = Path(root)
     app = FastAPI(title="FDE customer deploy kit", version=__version__)
     runs: OrderedDict[str, PipelineRun] = OrderedDict()
+    started_at = time.monotonic()
+
+    @app.middleware("http")
+    async def observe(request: Request, call_next: Any) -> Response:
+        request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
+        began = time.perf_counter()
+        status = 500
+        with log_context(request_id=request_id):
+            try:
+                response: Response = await call_next(request)
+                status = response.status_code
+                response.headers["X-Request-ID"] = request_id
+                return response
+            finally:
+                elapsed = time.perf_counter() - began
+                route = request.scope.get("route")
+                path = getattr(route, "path", "unmatched")  # the template, not the raw URL
+                metrics.inc(
+                    "fde_http_requests_total", method=request.method, path=path, status=status
+                )
+                metrics.observe("fde_http_request_duration_seconds", elapsed, path=path)
+                if path not in ("/healthz", "/readyz", "/metrics"):
+                    log.info(
+                        "request",
+                        extra={
+                            "method": request.method,
+                            "path": request.url.path,
+                            "status": status,
+                            "duration_ms": round(elapsed * 1000, 1),
+                        },
+                    )
 
     def settings_for(customer: str) -> Settings:
         try:
@@ -58,7 +93,7 @@ def create_app(
 
     def provider(settings: Settings) -> LLMProvider:
         try:
-            return llm or build_provider(settings.llm, environ)
+            return InstrumentedLLM(llm or build_provider(settings.llm, environ))
         except ConfigError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
@@ -66,6 +101,47 @@ def create_app(
         if run_id not in runs:
             raise HTTPException(status_code=404, detail=f"run '{run_id}' not found")
         return runs[run_id]
+
+    @app.get("/healthz")
+    def healthz() -> dict[str, Any]:
+        """Liveness: the process is up."""
+        return {
+            "status": "ok",
+            "version": __version__,
+            "uptime_seconds": round(time.monotonic() - started_at, 1),
+        }
+
+    @app.get("/readyz")
+    def readyz() -> JSONResponse:
+        """Readiness: configs load and the LLM provider can be built."""
+        checks = readiness_checks()
+        ready = all(c["ok"] for c in checks)
+        body = {"status": "ready" if ready else "not_ready", "checks": checks}
+        return JSONResponse(body, status_code=200 if ready else 503)
+
+    @app.get("/metrics", response_class=PlainTextResponse)
+    def prometheus() -> str:
+        metrics.set("fde_uptime_seconds", round(time.monotonic() - started_at, 1))
+        return metrics.render()
+
+    def readiness_checks() -> list[dict[str, Any]]:
+        folder = root / "customers"
+        names = sorted(p.name for p in folder.iterdir() if p.is_dir()) if folder.is_dir() else []
+        checks: list[dict[str, Any]] = [
+            {"name": "customers_dir", "ok": bool(names), "detail": f"{len(names)} customer(s)"}
+        ]
+        for name in names:
+            try:
+                load_settings(name, env, root=root, environ=environ)
+                checks.append({"name": f"config:{name}", "ok": True, "detail": "loaded"})
+            except ConfigError as exc:
+                checks.append({"name": f"config:{name}", "ok": False, "detail": str(exc)[:200]})
+        try:
+            build_provider(load_base_settings(env, root=root, environ=environ).llm, environ)
+            checks.append({"name": "llm", "ok": True, "detail": "provider ready"})
+        except ConfigError as exc:
+            checks.append({"name": "llm", "ok": False, "detail": str(exc)})
+        return checks
 
     @app.get("/")
     def index() -> dict[str, Any]:
