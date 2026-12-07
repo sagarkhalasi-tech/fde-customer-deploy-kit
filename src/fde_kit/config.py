@@ -144,3 +144,18 @@ def load_settings(
         return Settings.model_validate(data)
     except ValidationError as exc:
         raise ConfigError(f"invalid settings for '{customer}' ({env}): {exc}") from exc
+
+
+def load_base_settings(
+    env: str = "dev", *, root: Path = Path("."), environ: Mapping[str, str] | None = None
+) -> Settings:
+    """Settings that do not belong to a customer (base + overlay + env vars)."""
+    environ = os.environ if environ is None else environ
+    data = load_yaml(root / "configs" / "base.yaml", required=False)
+    overlay = load_yaml(root / "configs" / "overlays" / f"{env}.yaml", required=False)
+    data = deep_merge(deep_merge(data, overlay), env_overrides(environ))
+    data["env"] = env
+    try:
+        return Settings.model_validate(data)
+    except ValidationError as exc:
+        raise ConfigError(f"invalid base settings ({env}): {exc}") from exc

@@ -49,3 +49,22 @@ def create_mock_api(
 
 def load_tickets(path: str | Path) -> list[dict[str, Any]]:
     return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def in_process_client(app: FastAPI) -> Any:
+    """An HTTP client that talks to ``app`` directly, with no network port."""
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        from fastapi.testclient import TestClient
+
+    return TestClient(app)
+
+
+def mock_client_for(data_dir: Path, *, api_key: str | None = None) -> Any:
+    """Build an in-process mock API from a customer's data/api_tickets.json file."""
+    path = Path(data_dir) / "api_tickets.json"
+    if not path.is_file():
+        raise FileNotFoundError(f"no mock API data at {path}")
+    return in_process_client(create_mock_api(load_tickets(path), api_key=api_key))
