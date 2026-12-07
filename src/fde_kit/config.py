@@ -43,6 +43,7 @@ class LLMSettings(BaseModel):
     base_url: str = "https://api.openai.com/v1"
     api_key_env: str = "FDE_LLM_API_KEY"
     timeout_seconds: float = 20.0
+    enabled: bool = True
 
 
 class QualitySettings(BaseModel):
