@@ -1,0 +1,30 @@
+# Globex's JSON Lines export (nested objects) -> platform "customer"
+entity: customer
+fields:
+  customer_id:
+    sources: [id]
+    template: "GX-{0}"
+  full_name:
+    sources: [name.first, name.last]
+    template: "{0} {1}"
+  email:
+    source: contact.email
+    transform: [strip, lower]
+  phone:
+    source: contact.mobile
+    transform: [digits_plus]
+  country:
+    source: geo
+    transform: [upper]
+  signup_date:
+    source: since
+    transform:
+      - to_date: iso
+  status:
+    source: plan_status
+    transform:
+      - map: { live: active, paused: inactive, closed: churned }
+  lifetime_value:
+    source: ltv_cents
+    transform:
+      - divide: 100

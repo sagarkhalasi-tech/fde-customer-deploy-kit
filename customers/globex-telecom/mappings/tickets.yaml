@@ -1,0 +1,23 @@
+# Globex's REST API tickets -> platform "ticket"
+entity: ticket
+fields:
+  ticket_id:
+    sources: [id]
+    template: "GXT-{0}"
+  customer_id:
+    sources: [customer_id]
+    template: "GX-{0}"
+  subject:
+    source: summary
+    transform: [strip]
+  body:
+    source: details
+    transform: [strip]
+  created_at:
+    source: created
+    transform:
+      - to_date: iso
+  priority:
+    source: urgency
+    transform:
+      - map: { critical: urgent, major: high, minor: medium, trivial: low }

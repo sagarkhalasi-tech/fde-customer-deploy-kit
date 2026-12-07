@@ -1,0 +1,13 @@
+# Acme Retail: files exported by their CRM and help desk.
+sources:
+  - name: crm-customers
+    kind: csv
+    entity: customer
+    path: data/customers.csv
+    mapping: mappings/customers.yaml
+  - name: helpdesk-tickets
+    kind: json
+    entity: ticket
+    path: data/tickets.json
+    records_key: tickets
+    mapping: mappings/tickets.yaml

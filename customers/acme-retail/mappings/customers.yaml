@@ -1,0 +1,28 @@
+# Acme's CRM export -> platform "customer"
+entity: customer
+fields:
+  customer_id:
+    source: CustID
+    transform: [strip, upper]
+  full_name:
+    source: Full Name
+    transform: [strip, collapse_spaces]
+  email:
+    source: E-mail
+    transform: [strip, lower]
+  phone:
+    source: Phone
+    transform: [digits_plus]
+  country:
+    source: Country
+    transform: [strip, upper]
+  signup_date:
+    source: Joined
+    transform:
+      - to_date: "%d/%m/%Y"
+  status:
+    source: Account State
+    transform: [strip, lower]
+  lifetime_value:
+    source: Total Spend
+    transform: [to_number]

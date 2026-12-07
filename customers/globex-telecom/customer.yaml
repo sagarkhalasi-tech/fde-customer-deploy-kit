@@ -1,0 +1,13 @@
+# Globex Telecom: customers in a JSON Lines file, tickets from a REST API.
+sources:
+  - name: billing-customers
+    kind: json
+    entity: customer
+    path: data/customers.jsonl
+    mapping: mappings/customers.yaml
+  - name: support-api
+    kind: rest
+    entity: ticket
+    url: http://localhost:8099/api/v1/tickets
+    page_size: 5
+    mapping: mappings/tickets.yaml
