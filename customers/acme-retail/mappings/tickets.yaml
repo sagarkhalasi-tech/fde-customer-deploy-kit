@@ -1,0 +1,23 @@
+# Acme's help desk export -> platform "ticket"
+entity: ticket
+fields:
+  ticket_id:
+    source: TicketNo
+    transform: [strip, upper]
+  customer_id:
+    source: CustomerRef
+    transform: [strip, upper]
+  subject:
+    source: Title
+    transform: [strip]
+  body:
+    source: Message
+    transform: [strip]
+  created_at:
+    source: Opened
+    transform:
+      - to_date: iso
+  priority:
+    source: Severity
+    transform:
+      - map: { P1: urgent, P2: high, P3: medium, P4: low }
